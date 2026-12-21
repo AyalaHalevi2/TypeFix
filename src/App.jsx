@@ -1,17 +1,28 @@
 import { useState } from 'react'
 
-// Keyboard mapping: QWERTY (English) <-> Hebrew layout
+// Keyboard mapping: QWERTY (English) -> Hebrew layout
 const EN_TO_HE = {
-  'q': '/', 'w': "'", 'e': 'ק', 'r': 'ר', 't': 'א', 'y': 'ט', 'u': 'ו', 'i': 'ן', 'o': 'ם', 'p': 'פ',
+  'q': '/', 'w': '׳', 'e': 'ק', 'r': 'ר', 't': 'א', 'y': 'ט', 'u': 'ו', 'i': 'ן', 'o': 'ם', 'p': 'פ',
   'a': 'ש', 's': 'ד', 'd': 'ג', 'f': 'כ', 'g': 'ע', 'h': 'י', 'j': 'ח', 'k': 'ל', 'l': 'ך', ';': 'ף',
   'z': 'ז', 'x': 'ס', 'c': 'ב', 'v': 'ה', 'b': 'נ', 'n': 'מ', 'm': 'צ', ',': 'ת', '.': 'ץ', '/': '.',
   "'": ',',
 }
 
 // Create reverse mapping (Hebrew -> English)
-const HE_TO_EN = Object.fromEntries(
-  Object.entries(EN_TO_HE).map(([en, he]) => [he, en])
-)
+// Also map ASCII apostrophe "'" -> "w" since some Hebrew keyboards emit "'" instead of "׳"
+const HE_TO_EN = {
+  ...Object.fromEntries(Object.entries(EN_TO_HE).map(([en, he]) => [he, en])),
+  "'": 'w',
+}
+
+// Detect conversion direction from text characters.
+// Counts Hebrew letters (including geresh "׳") vs English letters.
+// Defaults to English -> Hebrew when counts are tied or zero (e.g. "," -> "ת", "." -> "ץ").
+function detectDirection(text) {
+  const hebrewCount = (text.match(/[\u05D0-\u05EA\u05F3]/g) || []).length
+  const englishCount = (text.match(/[a-zA-Z]/g) || []).length
+  return hebrewCount > englishCount ? 'he-to-en' : 'en-to-he'
+}
 
 // Convert text using a character map
 function convertText(text, charMap) {
@@ -33,17 +44,13 @@ function convertText(text, charMap) {
 
 function App() {
   const [input, setInput] = useState('')
-  const [output, setOutput] = useState('')
   const [copied, setCopied] = useState(false)
 
-  const handleConvert = (direction) => {
-    if (!input.trim()) {
-      setOutput('')
-      return
-    }
-    const map = direction === 'en-to-he' ? EN_TO_HE : HE_TO_EN
-    setOutput(convertText(input, map))
-  }
+  const hasInput = input.trim().length > 0
+  const direction = hasInput ? detectDirection(input) : null
+  const output = hasInput
+    ? convertText(input, direction === 'en-to-he' ? EN_TO_HE : HE_TO_EN)
+    : ''
 
   const handleCopy = async () => {
     if (output) {
@@ -61,23 +68,25 @@ function App() {
 
       <textarea
         className="text-area"
-        placeholder="Paste your text here..."
+        placeholder="Paste or type your text here..."
+        dir="auto"
         value={input}
-        onChange={(e) => setInput(e.target.value)}
+        onChange={(e) => {
+          setInput(e.target.value)
+          if (copied) setCopied(false)
+        }}
       />
 
-      <div className="buttons">
-        <button onClick={() => handleConvert('en-to-he')}>
-          English → עברית
-        </button>
-        <button onClick={() => handleConvert('he-to-en')}>
-          עברית → English
-        </button>
+      <div className="direction-indicator" aria-live="polite">
+        {direction === 'en-to-he' && 'English → עברית'}
+        {direction === 'he-to-en' && 'עברית → English'}
+        {!direction && 'Auto-detect: English ↔ עברית'}
       </div>
 
       <textarea
         className="text-area output"
         placeholder="Converted text will appear here..."
+        dir="auto"
         value={output}
         readOnly
       />

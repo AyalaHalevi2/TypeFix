@@ -106,10 +106,16 @@ h1 {
   color: var(--white-soft);
 }
 
-.buttons {
-  display: flex;
-  gap: 12px;
-  margin: 16px 0;
+.direction-indicator {
+  margin: 14px 0;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary-light);
+  background: var(--black-light);
+  border: 1px solid var(--gray-dark);
+  border-radius: 10px;
 }
 
 button {
@@ -181,9 +187,9 @@ button:disabled {
     height: 100px;
   }
 
-  .buttons {
-    flex-direction: column;
-    gap: 10px;
+  .direction-indicator {
+    font-size: 13px;
+    padding: 8px 12px;
   }
 
   button {
